@@ -7,11 +7,8 @@ import imutils
 import numpy as np
 from dotenv import load_dotenv
 
-from app.services.drive_service import subir_foto_drive
-
 load_dotenv()
 
-FOTOS_DIR    = os.getenv("FOTOS_DIR", "./fotos")
 CASCADE_PATH = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
 
 # Cada petición ya corre en su propio hilo: evitar que OpenCV abra más hilos internos
@@ -50,7 +47,7 @@ def _detectar_rostro(frame):
 def procesar_imagen(imagen_bytes: bytes) -> dict:
     """
     Decodifica, redimensiona y verifica que haya un rostro.
-    No toca la BD ni el disco: devuelve los bytes JPEG listos para guardar.
+    No toca la BD ni el almacenamiento: devuelve los bytes JPEG listos para subir.
     """
     t_total = time.time()
 
@@ -79,25 +76,3 @@ def procesar_imagen(imagen_bytes: bytes) -> dict:
     print(f"  ⏱ Total servicio:   {(time.time()-t_total)*1000:.1f}ms")
 
     return {"rostros_detectados": len(faces), "jpeg_bytes": buffer.tobytes()}
-
-
-def guardar_local(aula: str, carpeta_persona: str, filename: str, jpeg_bytes: bytes) -> str:
-    """Guarda el JPEG en ./fotos/{aula}/{carpeta_persona}/{filename} y devuelve la ruta."""
-    path = os.path.join(FOTOS_DIR, aula, carpeta_persona)
-    os.makedirs(path, exist_ok=True)
-    full_path = os.path.join(path, filename)
-    with open(full_path, "wb") as f:
-        f.write(jpeg_bytes)
-    return full_path
-
-
-def subir_drive(jpeg_bytes: bytes, aula: str, carpeta_persona: str, filename: str) -> bool:
-    """Sube a Drive. Devuelve True si salió bien; los fallos quedan para el job de exportación."""
-    try:
-        t0   = time.time()
-        link = subir_foto_drive(jpeg_bytes, aula, carpeta_persona, filename)
-        print(f"  ✅ Drive:           {(time.time()-t0)*1000:.1f}ms — {link}")
-        return True
-    except Exception as e:
-        print(f"  ❌ Error Drive:     {e}")
-        return False

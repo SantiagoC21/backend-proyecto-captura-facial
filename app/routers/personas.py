@@ -9,6 +9,8 @@ from app.database import get_db
 from app.models.models import Foto, Persona
 from app.schemas.schemas import PersonaCreate, PersonaResponse, VerificarPersonaResponse
 
+from app.services import storage_service as storage
+
 router = APIRouter(prefix="/personas", tags=["Personas"])
 
 
@@ -89,8 +91,15 @@ def eliminar_persona(persona_id: int, db: Session = Depends(get_db)):
     persona = db.get(Persona, persona_id)
     if not persona:
         raise HTTPException(status_code=404, detail="Persona no encontrada.")
+
+    claves = db.execute(
+        select(Foto.object_key).where(Foto.persona_id == persona_id, Foto.object_key.is_not(None))
+    ).scalars().all()
+
     db.delete(persona)  # las fotos se borran en la BD por ON DELETE CASCADE
     db.commit()
+
+    storage.eliminar_objetos(claves)
 
 
 @router.get("/verificar/{codigo}", response_model=VerificarPersonaResponse)
