@@ -1,10 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.database import Base, engine
 from app.routers import personas, capturas
 from concurrent.futures import ThreadPoolExecutor
 
-Base.metadata.create_all(bind=engine)
+# El esquema de la BD lo administra Alembic (alembic upgrade head).
 
 app = FastAPI(
     title="Facial Dataset API",
